@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0] - 2026-12-02 (batch 23)
+- **Rebuilt around the live leak hunt:** all five layers in use. Layer 3 nightly temperature-corrected tracker and backfill; layer 5 underfloor isolation verdict (leak on the underfloor side) and the Hall loop test; layer 4's second catch (right relief valve passing seat, 8 events).
+- Alarm priorities aligned with the alarm register (P1, P2, P4; alarm IDs); lessons added (pump-start dips, what isolation clears, PE-X contraction, correlation limits); roadmap ticked; the November updates folded into section 4.
+- Leak layers CSV statuses updated.
+
 ## [0.2.1] - 2026-11-11 (evening)
 - Layer 4: fix confirmed (new vessels, 3.8 bar peak, no wet events), tundish water test and the holder drainage lesson, a false 5 bar traced to a loose divider leg.
 
