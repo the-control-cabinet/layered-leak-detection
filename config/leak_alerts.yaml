@@ -1,0 +1,219 @@
+# /config/packages/leak_alerts.yaml
+# Point leak sensors -> iPhone alerts (alarm register A001, P1). Built 3 Dec 2026.
+# Entity IDs and notify service checked against the live system (leakcheck.py, 3 Dec 11:13).
+#
+# Restart handling: after a restart the sensors come back from 'unknown', which is not a real
+# change, so the live alerts ignore it. Instead, a list of the sensors known to be wet is kept
+# (it survives restarts), and 3 minutes after startup it is compared with what is wet now:
+#   wet now and NOT on the list -> critical: water detected while HA was restarting
+#   wet now and on the list     -> normal:   restart check, still wet (already known)
+
+input_text:
+  leak_sensors_known_wet:
+    name: "Leak sensors known to be wet"
+    max: 255
+
+automation:
+  - id: leak_sensor_water_detected
+    alias: "Leak: water detected (1 critical + up to 5 silent reminders)"
+    description: >-
+      Critical iPhone alert when any leak sensor changes to wet, then silent reminders every
+      5 minutes while it stays wet, 6 alerts in all (the sensing cord can stay wet for a long time).
+      Coming back from unknown/unavailable after a restart is handled by the startup check.
+    mode: parallel
+    max: 5
+    variables:
+      names:
+        binary_sensor.water_leak_sensor_utility_water_leak: "Utility room"
+        binary_sensor.water_leak_sensor_control_room_water_leak: "Control room"
+        binary_sensor.water_leak_sensor_fridge_freezer_water_leak: "Fridge freezer"
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.water_leak_sensor_utility_water_leak
+          - binary_sensor.water_leak_sensor_control_room_water_leak
+          - binary_sensor.water_leak_sensor_fridge_freezer_water_leak
+        to: "on"
+        not_from:
+          - unknown
+          - unavailable
+    actions:
+      - variables:
+          sensor: "{{ trigger.entity_id }}"
+          where: "{{ names[trigger.entity_id] }}"
+          started: "{{ now().strftime('%H:%M') }}"
+      - repeat:
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.index == 1 }}"
+              then:
+                # first alert: critical (sounds even on silent / Do Not Disturb)
+                - action: notify.mobile_app_jamess_iphone
+                  data:
+                    title: "💧 Water detected: {{ where }}"
+                    message: "Leak sensor went wet at {{ started }}."
+                    data:
+                      push:
+                        sound:
+                          name: default
+                          critical: 1
+                          volume: 1.0
+              else:
+                # reminders 2-6: silent (delivered to the lock screen / notification centre, no sound)
+                - action: notify.mobile_app_jamess_iphone
+                  data:
+                    title: "💧 Still wet: {{ where }}"
+                    message: >-
+                      Reminder {{ repeat.index }} of 6 (first alert at {{ started }}).{% if repeat.index == 6 %} No more reminders; you'll get an all-clear when it dries.{% endif %}
+                    data:
+                      push:
+                        interruption-level: passive
+            - wait_template: "{{ is_state(sensor, 'off') }}"
+              timeout: "00:05:00"
+              continue_on_timeout: true
+          until: "{{ is_state(sensor, 'off') or repeat.index >= 6 }}"
+
+  - id: leak_sensor_dry_again
+    alias: "Leak: sensor dry again"
+    description: "Normal iPhone notification when a wet leak sensor has been dry for 2 minutes."
+    mode: parallel
+    max: 5
+    variables:
+      names:
+        binary_sensor.water_leak_sensor_utility_water_leak: "Utility room"
+        binary_sensor.water_leak_sensor_control_room_water_leak: "Control room"
+        binary_sensor.water_leak_sensor_fridge_freezer_water_leak: "Fridge freezer"
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.water_leak_sensor_utility_water_leak
+          - binary_sensor.water_leak_sensor_control_room_water_leak
+          - binary_sensor.water_leak_sensor_fridge_freezer_water_leak
+        from: "on"
+        to: "off"
+        for: "00:02:00"
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "✅ Leak sensor dry: {{ names[trigger.entity_id] }}"
+          message: >-
+            Dry again. It was wet from {{ as_timestamp(trigger.from_state.last_changed) | timestamp_custom('%H:%M %d %b') }}.
+
+  - id: leak_sensor_health
+    alias: "Leak: sensor battery low"
+    description: "Normal iPhone notification if a leak sensor reports low battery."
+    mode: queued
+    variables:
+      names:
+        binary_sensor.water_leak_sensor_utility_battery_low: "Utility room"
+        binary_sensor.water_leak_sensor_control_room_battery_low: "Control room"
+        binary_sensor.water_leak_sensor_fridge_freezer_battery_low: "Fridge freezer"
+      batteries:
+        binary_sensor.water_leak_sensor_utility_battery_low: sensor.water_leak_sensor_utility_battery
+        binary_sensor.water_leak_sensor_control_room_battery_low: sensor.water_leak_sensor_control_room_battery
+        binary_sensor.water_leak_sensor_fridge_freezer_battery_low: sensor.water_leak_sensor_fridge_freezer_battery
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.water_leak_sensor_utility_battery_low
+          - binary_sensor.water_leak_sensor_control_room_battery_low
+          - binary_sensor.water_leak_sensor_fridge_freezer_battery_low
+        to: "on"
+        not_from:
+          - unknown
+          - unavailable
+    # 'Not reporting' check removed 3 Dec: these sensors may only send data when something
+    # changes, so a quiet sensor isn't necessarily a dead one. Revisit once the real report
+    # interval is known.
+    actions:
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "🔋 Leak sensor needs attention: {{ names[trigger.entity_id] }}"
+          message: >-
+            Battery low ({{ states(batteries[trigger.entity_id]) }} %). Replace it soon: a flat sensor can't detect water.
+
+  - id: leak_sensor_record_known_wet
+    alias: "Leak: record which sensors are wet"
+    description: >-
+      Keeps input_text.leak_sensors_known_wet up to date on every real wet/dry change, so the
+      startup check can tell a new leak from one that was already known before a restart.
+    mode: queued
+    variables:
+      names:
+        binary_sensor.water_leak_sensor_utility_water_leak: "Utility room"
+        binary_sensor.water_leak_sensor_control_room_water_leak: "Control room"
+        binary_sensor.water_leak_sensor_fridge_freezer_water_leak: "Fridge freezer"
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.water_leak_sensor_utility_water_leak
+          - binary_sensor.water_leak_sensor_control_room_water_leak
+          - binary_sensor.water_leak_sensor_fridge_freezer_water_leak
+        to:
+          - "on"
+          - "off"
+        not_from:
+          - unknown
+          - unavailable
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.leak_sensors_known_wet
+        data:
+          value: >-
+            {% set ns = namespace(wet=[]) %}{% for k, v in names.items() if is_state(k, 'on') %}{% set ns.wet = ns.wet + [v] %}{% endfor %}{{ ns.wet | join(', ') }}
+
+  - id: leak_sensor_wet_at_startup
+    alias: "Leak: restart check (new vs already known)"
+    description: >-
+      3 minutes after Home Assistant starts, compares the sensors wet now with those known to be
+      wet before the restart. New ones get a critical alert; already-known ones a normal reminder.
+    mode: single
+    variables:
+      names:
+        binary_sensor.water_leak_sensor_utility_water_leak: "Utility room"
+        binary_sensor.water_leak_sensor_control_room_water_leak: "Control room"
+        binary_sensor.water_leak_sensor_fridge_freezer_water_leak: "Fridge freezer"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:03:00"
+      - variables:
+          wet_now: >-
+            {% set ns = namespace(wet=[]) %}{% for k, v in names.items() if is_state(k, 'on') %}{% set ns.wet = ns.wet + [v] %}{% endfor %}{{ ns.wet }}
+          known: "{{ states('input_text.leak_sensors_known_wet').split(', ') | reject('in', ['', 'unknown', 'unavailable']) | list }}"
+          new_wet: "{{ wet_now | reject('in', known) | list }}"
+          still_wet: "{{ wet_now | select('in', known) | list }}"
+      - if:
+          - condition: template
+            value_template: "{{ new_wet | count > 0 }}"
+        then:
+          - action: notify.mobile_app_jamess_iphone
+            data:
+              title: "💧 Water detected during restart: {{ new_wet | join(', ') }}"
+              message: >-
+                This sensor was dry before Home Assistant restarted and is wet now ({{ now().strftime('%H:%M') }}). It went wet while HA was down: check it.
+              data:
+                push:
+                  sound:
+                    name: default
+                    critical: 1
+                    volume: 1.0
+      - if:
+          - condition: template
+            value_template: "{{ still_wet | count > 0 }}"
+        then:
+          - action: notify.mobile_app_jamess_iphone
+            data:
+              title: "🔁 Restart check: still wet (already known): {{ still_wet | join(', ') }}"
+              message: >-
+                Not a new leak. This sensor was already wet before Home Assistant restarted at {{ now().strftime('%H:%M') }}.
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.leak_sensors_known_wet
+        data:
+          value: "{{ wet_now | join(', ') }}"

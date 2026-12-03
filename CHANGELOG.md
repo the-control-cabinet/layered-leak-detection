@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.1] - 2026-12-03 (batch 24)
+- **Layer 1 gap found and closed:** the three point sensors had no automation (one wet unnoticed since 29 Nov). New §4a and `config/leak_alerts.yaml`: critical first alert, silent reminders, dry-again, battery low, and a restart check that tells new from already-known wet sensors. Status line, layer table and lessons updated.
+
 ## [0.3.0] - 2026-12-02 (batch 23)
 - **Rebuilt around the live leak hunt:** all five layers in use. Layer 3 nightly temperature-corrected tracker and backfill; layer 5 underfloor isolation verdict (leak on the underfloor side) and the Hall loop test; layer 4's second catch (right relief valve passing seat, 8 events).
 - Alarm priorities aligned with the alarm register (P1, P2, P4; alarm IDs); lessons added (pump-start dips, what isolation clears, PE-X contraction, correlation limits); roadmap ticked; the November updates folded into section 4.

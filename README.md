@@ -19,7 +19,7 @@
 > - **Layer 5 located it to one side:** shutting the underfloor manifold for two nights stopped the loss, so **the leak is on the underfloor side**. A single-loop test (Hall) runs from 3 Dec.
 > - **Layer 4 caught two cylinder faults:** a weeping expansion relief valve from flat vessels (fixed 11 Nov, confirmed by the same sensors), then a **passing relief valve seat** on the right cylinder (8 events from 22 Nov; plumber).
 >
-> **Where it stands (2 Dec 2026):** layers 1-4 live with alerts (P1-P4, from the [alarm register](https://github.com/the-control-cabinet/alarm-and-trend-strategy)); layer 5 in use; automatic mains shut-off still planned.
+> **Where it stands (3 Dec 2026):** layers 1-4 live with alerts (layer 1 only since 3 Dec: an audit found its three sensors had **no automation**, and one had been wet unnoticed for 4½ days; see [§4a](#4a-layer-1-the-gap-an-audit-found-3-dec-2026)) (P1-P4, from the [alarm register](https://github.com/the-control-cabinet/alarm-and-trend-strategy)); layer 5 in use; automatic mains shut-off still planned.
 
 **Portfolio position:** Automation level · leak detection and alarm strategy. Related: [Heating plant monitoring](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome) (layers 3-5 in detail) · [Mains water metering](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu) (layer 2) · [Alarm and trend strategy](https://github.com/the-control-cabinet/alarm-and-trend-strategy) · [FDD rules](https://github.com/the-control-cabinet/fdd-rules-heating-plant)
 
@@ -29,7 +29,7 @@
 
 | Layer | What it detects | How | Speed | Status |
 |---|---|---|---|---|
-| **1. Point sensors** | Water on the floor (appliances, sinks, plant areas) | Zigbee water-leak sensors at wet locations | Seconds | ✅ Live (P1) |
+| **1. Point sensors** | Water on the floor (appliances, sinks, plant areas) | Zigbee water-leak sensors at wet locations (utility room, control room, fridge freezer) | Seconds | ✅ Live (P1) since 3 Dec: critical alert + silent reminders, restart check ([config](config/leak_alerts.yaml)) |
 | **2. Mains flow analytics** | Hidden leaks, dripping taps, passing toilet valves, a burst pipe | Clamp-on ultrasonic meter: **steady low flow for 10 min** alert, per-draw tracking, overnight usage | Minutes to hours | ✅ Live (P2) |
 | **3. Sealed-system pressure decay** | Slow weeps in the heating primary circuit | Boiler pressure transducer: a **nightly reading corrected to a 26 °C return** → bar/day; daily cold minimum; low-pressure alarm | Days | ✅ Live: nightly tracker, leak rate in the daily digest (P2 low pressure, P4 trend) |
 | **4. Safety-device discharge** | Unvented cylinder relief discharge (expansion or overpressure) | **Tundish drip sensors** (pulsed plates) + cylinder inlet pressure | Seconds | ✅ Live (P1 discharge, P2 inlet pressure); 8 events mapped on the right cylinder |
@@ -82,8 +82,27 @@ A radiator-side leak would have shown ~0.025-0.035 that day. **The loss stopped,
 - **Second catch (from 22 Nov):** the right cylinder's expansion relief valve started passing at ~3.7-4.0 bar with the cylinder idle. Eight events were mapped against reheats and inlet pressure; water hammer (tested with temporary 20 ms peak-pressure sensors) and condensation were ruled out. Diagnosis: a passing seat; the cartridge is on the plumber's list ([heating plant doc 05](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/05-dhw-cylinders-expansion-and-tundish.md)).
 - **Commissioning lessons:** at 2 MΩ every surface matters (a damaged MOSFET, then flux residue, gave false gate voltages); a sensor holder must **drain**, or one drip looks like a long discharge; a loose divider leg made one cylinder read 5 bar, caught because its pin voltage was exactly 1.5× its neighbour's.
 
+## 4a. Layer 1: the gap an audit found (3 Dec 2026)
+
+While adding phone alerts, a check of every automation, script and package found that **none of the three point sensors was referenced anywhere**. The alarm register listed "point sensor wet" (A001) as live, and it wasn't. The utility-room sensor had been reporting **wet since 00:40 on 29 Nov**, 4½ days with no alert. The data at that moment showed no mains flow and no underfloor heating, so it looks like a one-off wetting that soaked the sensing cord rather than a running leak (physical check pending).
+
+**Now built** ([`config/leak_alerts.yaml`](config/leak_alerts.yaml), one package):
+
+| Event | Alert |
+|---|---|
+| A sensor changes to wet | **Critical** iOS alert (sounds through silent/Do Not Disturb), then up to 5 **silent** reminders 5 min apart: the cord can stay wet for hours |
+| Dry again for 2 min | Normal message, with when it went wet |
+| Battery low | Normal message |
+| After a restart | Compared with a stored list of sensors known to be wet: **new** wet = critical "water detected during restart"; **already known** = quiet "still wet (already known)" |
+
+**Design points:**
+- After a restart, sensors come back from `unknown`, which isn't a real change, so the live alert ignores it and the restart check decides instead. Without this, every restart would raise a fresh critical alert for a sensor already known to be wet; and a sensor already wet at startup would never alert at all (exactly how the 29 Nov wetting went unnoticed).
+- A "not reporting for 25 h" check was drafted and **dropped**: these sensors may only send data when something changes, so silence isn't proof of failure. It returns once the real report interval is measured.
+- Tested with Developer Tools "set state" (no wetting needed): critical, reminders, dry-again and battery alerts all arrived.
+
 ## 5. Lessons
 
+- **An alarm is only live if something listens to it.** Audit sensors against automations, not just the register: a sensor nobody subscribes to is decoration.
 - **Point sensors catch only what reaches them.** Flow and pressure analytics catch what you can't see.
 - **Compare like with like.** Heating pressure moves ~0.0027 bar per °C at night, so the decay is measured at a fixed water temperature; daytime corrections are unreliable (radiators and screed cool differently).
 - **A pump start can fake a leak:** it dips the boiler pressure ~0.1 bar for ~14 min, so the cold minimum only counts while the boiler is off.
