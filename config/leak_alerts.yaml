@@ -1,5 +1,5 @@
 # /config/packages/leak_alerts.yaml
-# Point leak sensors -> iPhone alerts (alarm register A001, P1). Built 3 Dec 2026.
+# Point leak sensors -> iPhone alerts (alarm register A001, P1). Built 3 Dec 2026; v4 4 Dec.
 # Entity IDs and notify service checked against the live system (leakcheck.py, 3 Dec 11:13).
 #
 # Restart handling: after a restart the sensors come back from 'unknown', which is not a real
@@ -7,6 +7,11 @@
 # (it survives restarts), and 3 minutes after startup it is compared with what is wet now:
 #   wet now and NOT on the list -> critical: water detected while HA was restarting
 #   wet now and on the list     -> normal:   restart check, still wet (already known)
+# v4 (4 Dec): these sensors only report when something changes, so after a restart they can stay
+# 'unknown' for days (control room and fridge freezer were unknown from 3 Dec 13:09). v3 ignored ANY
+# change from unknown, so a real leak on such a sensor would not have alerted. Now a change from
+# unknown/unavailable is ignored only in the first 3 minutes after it went unknown (the restart window,
+# covered by the restart check); after that it alerts like any other change.
 
 input_text:
   leak_sensors_known_wet:
@@ -34,9 +39,11 @@ automation:
           - binary_sensor.water_leak_sensor_control_room_water_leak
           - binary_sensor.water_leak_sensor_fridge_freezer_water_leak
         to: "on"
-        not_from:
-          - unknown
-          - unavailable
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and (trigger.from_state.state not in ['unknown', 'unavailable']
+             or (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) > 180) }}
     actions:
       - variables:
           sensor: "{{ trigger.entity_id }}"
@@ -120,9 +127,11 @@ automation:
           - binary_sensor.water_leak_sensor_control_room_battery_low
           - binary_sensor.water_leak_sensor_fridge_freezer_battery_low
         to: "on"
-        not_from:
-          - unknown
-          - unavailable
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and (trigger.from_state.state not in ['unknown', 'unavailable']
+             or (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) > 180) }}
     # 'Not reporting' check removed 3 Dec: these sensors may only send data when something
     # changes, so a quiet sensor isn't necessarily a dead one. Revisit once the real report
     # interval is known.
@@ -153,11 +162,13 @@ automation:
         to:
           - "on"
           - "off"
-        not_from:
-          - unknown
-          - unavailable
       - trigger: event
         event_type: automation_reloaded
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.platform == 'event' or (trigger.from_state is not none and (trigger.from_state.state not in ['unknown', 'unavailable']
+             or (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) > 180)) }}
     actions:
       - action: input_text.set_value
         target:

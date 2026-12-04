@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.2] - 2026-12-04 (batch 28)
+- **`leak_alerts.yaml` v4:** a change from unknown/unavailable is ignored only within 3 min of the sensor going unknown (two sensors had been unknown since a restart, so v3 would have missed a real leak on them). §4a: the second gap, the open utility sensor question, the cold mains probe as a new layer 2 input; lesson on bounding exceptions.
+
 ## [0.3.1] - 2026-12-03 (batch 24)
 - **Layer 1 gap found and closed:** the three point sensors had no automation (one wet unnoticed since 29 Nov). New §4a and `config/leak_alerts.yaml`: critical first alert, silent reminders, dry-again, battery low, and a restart check that tells new from already-known wet sensors. Status line, layer table and lessons updated.
 

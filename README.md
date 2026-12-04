@@ -100,8 +100,15 @@ While adding phone alerts, a check of every automation, script and package found
 - A "not reporting for 25 h" check was drafted and **dropped**: these sensors may only send data when something changes, so silence isn't proof of failure. It returns once the real report interval is measured.
 - Tested with Developer Tools "set state" (no wetting needed): critical, reminders, dry-again and battery alerts all arrived.
 
+**v4 (4 Dec): a second gap, in the fix itself.** The next day two of the three sensors (control room, fridge freezer) were still `unknown`, from the 3 Dec 13:09 restart: they report only when something changes, so after a restart they can stay `unknown` for days. v3 ignored *any* change from `unknown`, so a real leak on either would have been silent. v4 ignores a change from `unknown`/`unavailable` only in the first 3 minutes after the sensor went unknown (the restart window, which the restart check covers); after that it alerts like any other change. Applies to the wet alert, battery low and the known-wet record.
+
+**Utility sensor (open):** still wet since 29 Nov 00:40 with the floor found dry on 4 Dec. Either the cord lies somewhere damp (the cold main next to it runs at 9-14 °C in a ~22 °C room and may sweat) or the sensor missed its "dry" report. Next: check the cord along its length, dry it, force a report, and compare the room's dew point with the cold mains probe.
+
+**Layer 2 gets a new input:** the cold mains probe on the incoming main ([mains-water-metering-modbus-rtu doc 08 §9](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu/blob/main/docs/08-cold-water-temperature-and-cross-check.md)). At rest the pipe should warm towards the room; if it stays cold for hours, water is moving below the flow meter's cut-off (cistern fill valve, a weeping relief valve, a filling-loop top-up). Learning the at-rest curve first.
+
 ## 5. Lessons
 
+- **Test the exception paths too.** The fix for false alerts after a restart ("ignore changes from unknown") silently disabled sensors that stay unknown for days. Bound every exception in time.
 - **An alarm is only live if something listens to it.** Audit sensors against automations, not just the register: a sensor nobody subscribes to is decoration.
 - **Point sensors catch only what reaches them.** Flow and pressure analytics catch what you can't see.
 - **Compare like with like.** Heating pressure moves ~0.0027 bar per °C at night, so the decay is measured at a fixed water temperature; daytime corrections are unreliable (radiators and screed cool differently).
