@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.3] - 2026-12-06 (batch 29)
+- **`leak_alerts.yaml` v5:** 20 s wet debounce, a new event needs 30 min dry, extra runs dropped silently (a damp cord sent ~40 critical alerts in 33 s). Utility sensor events matched to the washer's fill pulses and sink use; closed out.
+- **Hall loop test verdict "part"** (0.018-0.028 bar/day shut vs 0.035-0.044); an actuator override is not isolation; next: on/off blocks, sealed manifold test, plumber tests. Lessons and roadmap.
+
 ## [0.3.2] - 2026-12-04 (batch 28)
 - **`leak_alerts.yaml` v4:** a change from unknown/unavailable is ignored only within 3 min of the sensor going unknown (two sensors had been unknown since a restart, so v3 would have missed a real leak on them). §4a: the second gap, the open utility sensor question, the cold mains probe as a new layer 2 input; lesson on bounding exceptions.
 

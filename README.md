@@ -73,7 +73,7 @@ The low-pressure alarm ignores a disconnected sensor (pin < 0.2 V) and says so s
 
 A radiator-side leak would have shown ~0.025-0.035 that day. **The loss stopped, so the leak is on the underfloor side.** The test only clears what was hot and flowing: the boiler, shared primary, radiators and cylinder coils. Still open: the underfloor zone valve (body and spindle), the underfloor primary pipes, the pump group, the manifold and the loops. Whatever it is needs heat or flow, since the isolated section stayed pressurised.
 
-**Next:** the Hall loop (strongest statistical link, r = 0.87) is closed at its flow meter and held cold from 3 Dec, and read over two nights against an all-in control night. Tissue checks run on the warm underfloor side meanwhile. Full detail: [heating plant doc 04](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/04-pressure-and-leak-diagnosis.md).
+**Hall loop test (3-6 Dec): "part".** With the Hall held shut by its actuator the loss fell to **0.018-0.028 bar/day** (from 0.035-0.044), about 60 % less per hour of underfloor running. An actuator override only closes the return end, so the Hall share is a leak that needs **heat or flow**; an older ~0.02 bar/day leak **at rest** remains somewhere in the manifold or loops. Next: Hall on/off blocks (6-10 Dec) logged as a daily long-term statistic, a **sealed manifold test** with a transducer on the return-bar drain cock (no expansion vessel in that volume, so a leak shows in hours), and a plumber's loop pressure test hot and cold ([heating doc 04](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/04-pressure-and-leak-diagnosis.md#addendum-5-6-dec-2026-hall-test-verdict-part-what-an-override-really-tests-and-the-next-design)).
 
 ## 4. Layer 4 in service
 
@@ -102,7 +102,7 @@ While adding phone alerts, a check of every automation, script and package found
 
 **v4 (4 Dec): a second gap, in the fix itself.** The next day two of the three sensors (control room, fridge freezer) were still `unknown`, from the 3 Dec 13:09 restart: they report only when something changes, so after a restart they can stay `unknown` for days. v3 ignored *any* change from `unknown`, so a real leak on either would have been silent. v4 ignores a change from `unknown`/`unavailable` only in the first 3 minutes after the sensor went unknown (the restart window, which the restart check covers); after that it alerts like any other change. Applies to the wet alert, battery low and the known-wet record.
 
-**Utility sensor (open):** still wet since 29 Nov 00:40 with the floor found dry on 4 Dec. Either the cord lies somewhere damp (the cold main next to it runs at 9-14 °C in a ~22 °C room and may sweat) or the sensor missed its "dry" report. Next: check the cord along its length, dry it, force a report, and compare the room's dew point with the cold mains probe.
+**Utility sensor, closed out (4 Dec).** The damp cord made the sensor flick wet/dry ~40 times in 33 s and **every flick sent a critical alert**. **v5:** the sensor must stay wet for 20 s, a new wet event needs 30 min dry first, and runs beyond 5 are dropped silently (`max_exceeded: silent`). The wet events lined up to the second with the washing machine's conditioner fill pulses (20:44:58-20:45:31, with water-hammer spikes to 3.5-3.6 bar on the mains sensor) and with water emptied into the utility sink; the sensor stayed dry overnight, so no static weep. The sensor sits under the washer's inlet hose and drain and below the sink; the sink waste and the washer hoses get kitchen-roll tests next.
 
 **Layer 2 gets a new input:** the cold mains probe on the incoming main ([mains-water-metering-modbus-rtu doc 08 §9](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu/blob/main/docs/08-cold-water-temperature-and-cross-check.md)). At rest the pipe should warm towards the room; if it stays cold for hours, water is moving below the flow meter's cut-off (cistern fill valve, a weeping relief valve, a filling-loop top-up). Learning the at-rest curve first.
 
@@ -116,6 +116,8 @@ While adding phone alerts, a check of every automation, script and package found
 - **Isolation clears only what was live during the test.** Anything cold and still while isolated is not cleared, however long the test.
 - **Plastic pipe hides contraction:** reopening a cold PE-X section showed only a ~0.004 bar dip, because the pipe shrinks about as much as the water. The reopening step is no evidence either way.
 - **A safety-valve discharge is a symptom.** A tundish drip points to an expansion or overpressure problem upstream.
+- **An alarm needs debounce and a new-event rule.** A flickering contact is one event, not forty critical alerts.
+- **An actuator override is not isolation:** a loop held shut by its actuator stays at system pressure, so it only tests for leaks that need heat or flow.
 - **Correlation can't split circuits that run together:** underfloor and radiator hours moved together (r 0.92-0.94), so only physical isolation could locate the leak.
 
 ## 6. Roadmap
@@ -123,7 +125,8 @@ While adding phone alerts, a check of every automation, script and package found
 - [x] Layer 3: calibrated transducer, nightly temperature-corrected tracker, backfill.
 - [x] Layer 4: tundish sensors and inlet pressures with alerts.
 - [x] Layer 5: first isolation (underfloor vs radiators).
-- [ ] Layer 5: Hall loop test (3-4 Dec), then the rest of the underfloor side; plumber pressure-tests and repairs.
+- [x] Layer 5: Hall loop test (3-6 Dec): part (heat-related share).
+- [ ] Layer 5: Hall on/off blocks (6-10 Dec); sealed manifold test (transducer); plumber loop pressure tests hot and cold, and repairs.
 - [ ] Critical routing for the P1 alarms (alarm register).
 - [ ] **Automatic mains shut-off valve** (motorised), triggered by P1 burst/flood conditions, with a manual override.
 - [ ] A unified leak dashboard (the heating repo's leak and gas card is the start).

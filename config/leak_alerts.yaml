@@ -1,5 +1,5 @@
 # /config/packages/leak_alerts.yaml
-# Point leak sensors -> iPhone alerts (alarm register A001, P1). Built 3 Dec 2026; v4 4 Dec.
+# Point leak sensors -> iPhone alerts (alarm register A001, P1). Built 3 Dec 2026; v4 4 Dec; v5 4 Dec 22:25.
 # Entity IDs and notify service checked against the live system (leakcheck.py, 3 Dec 11:13).
 #
 # Restart handling: after a restart the sensors come back from 'unknown', which is not a real
@@ -12,6 +12,10 @@
 # change from unknown, so a real leak on such a sensor would not have alerted. Now a change from
 # unknown/unavailable is ignored only in the first 3 minutes after it went unknown (the restart window,
 # covered by the restart check); after that it alerts like any other change.
+
+# v5 (4 Dec 22:25): the utility sensor's damp cord flicked wet/dry ~40 times in 33 s and every flick
+# sent a critical alert. Now the sensor must stay wet for 20 s, and it must have been dry for at least
+# 30 min before (otherwise it is the same event); extra runs beyond 5 are dropped silently.
 
 input_text:
   leak_sensors_known_wet:
@@ -27,6 +31,7 @@ automation:
       Coming back from unknown/unavailable after a restart is handled by the startup check.
     mode: parallel
     max: 5
+    max_exceeded: silent
     variables:
       names:
         binary_sensor.water_leak_sensor_utility_water_leak: "Utility room"
@@ -39,11 +44,19 @@ automation:
           - binary_sensor.water_leak_sensor_control_room_water_leak
           - binary_sensor.water_leak_sensor_fridge_freezer_water_leak
         to: "on"
+        for: "00:00:20"
     conditions:
+      # v4: a change from unknown/unavailable counts only after the 3-minute restart window
       - condition: template
         value_template: >-
           {{ trigger.from_state is not none and (trigger.from_state.state not in ['unknown', 'unavailable']
              or (as_timestamp(now()) - as_timestamp(trigger.from_state.last_changed)) > 180) }}
+      # v5: a NEW wet event only: it must have been dry for at least 30 min before (a damp cord that
+      # flicks wet/dry is one event, not dozens; the reminders of the first alert carry on)
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state.state != 'off'
+             or (as_timestamp(now()) - 20 - as_timestamp(trigger.from_state.last_changed)) > 1800 }}
     actions:
       - variables:
           sensor: "{{ trigger.entity_id }}"
