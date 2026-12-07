@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.4] - 2026-12-07 (batch 30)
+- Hall on/off blocks: first Hall-on reading 0.053 bar/day; quiet-spell regression (~7× per UFH hour with the Hall calling, not yet firm); Hall dose 7 Dec; roadmap line.
+
 ## [0.3.3] - 2026-12-06 (batch 29)
 - **`leak_alerts.yaml` v5:** 20 s wet debounce, a new event needs 30 min dry, extra runs dropped silently (a damp cord sent ~40 critical alerts in 33 s). Utility sensor events matched to the washer's fill pulses and sink use; closed out.
 - **Hall loop test verdict "part"** (0.018-0.028 bar/day shut vs 0.035-0.044); an actuator override is not isolation; next: on/off blocks, sealed manifold test, plumber tests. Lessons and roadmap.

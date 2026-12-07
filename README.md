@@ -75,6 +75,8 @@ A radiator-side leak would have shown ~0.025-0.035 that day. **The loss stopped,
 
 **Hall loop test (3-6 Dec): "part".** With the Hall held shut by its actuator the loss fell to **0.018-0.028 bar/day** (from 0.035-0.044), about 60 % less per hour of underfloor running. An actuator override only closes the return end, so the Hall share is a leak that needs **heat or flow**; an older ~0.02 bar/day leak **at rest** remains somewhere in the manifold or loops. Next: Hall on/off blocks (6-10 Dec) logged as a daily long-term statistic, a **sealed manifold test** with a transducer on the return-bar drain cock (no expansion vessel in that volume, so a leak shows in hours), and a plumber's loop pressure test hot and cold ([heating doc 04](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/04-pressure-and-leak-diagnosis.md#addendum-5-6-dec-2026-hall-test-verdict-part-what-an-override-really-tests-and-the-next-design)).
 
+**Hall on/off blocks (from 6 Dec): first reading.** Reopening the Hall took the loss to **0.053 bar/day** on a mild, partial day. A regression over every cool, quiet spell puts ~7× more loss on underfloor hours with the Hall calling than without (0.0068 vs 0.0010 bar/h, not yet statistically firm), so a **Hall dose** (22 °C all day, 7 Dec) is adding Hall hours before block 2 (Hall shut, 8-9 Dec). Lesson: when the suspect is heat-related, turning up its dose is faster than waiting for more ordinary days ([heating doc 04](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/04-pressure-and-leak-diagnosis.md#addendum-6-7-dec-2026-block-1-the-first-hall-on-reading-a-quiet-spell-regression-and-a-hall-dose)).
+
 ## 4. Layer 4 in service
 
 - **Commissioned 5 Nov** on both unvented cylinders: pulsed plates (150 ms every 5 s) through 2N7000 MOSFETs, with two sensitivities: **wet** (2.2 MΩ pull-down, droplets) and **running** (the ESP32's internal pull-down, a flow).
@@ -126,7 +128,7 @@ While adding phone alerts, a check of every automation, script and package found
 - [x] Layer 4: tundish sensors and inlet pressures with alerts.
 - [x] Layer 5: first isolation (underfloor vs radiators).
 - [x] Layer 5: Hall loop test (3-6 Dec): part (heat-related share).
-- [ ] Layer 5: Hall on/off blocks (6-10 Dec); sealed manifold test (transducer); plumber loop pressure tests hot and cold, and repairs.
+- [ ] Layer 5: Hall on/off blocks (6-10 Dec; block 1 read 0.053, Hall dose 7 Dec); sealed manifold test (transducer); plumber loop pressure tests hot and cold, and repairs.
 - [ ] Critical routing for the P1 alarms (alarm register).
 - [ ] **Automatic mains shut-off valve** (motorised), triggered by P1 burst/flood conditions, with a manual override.
 - [ ] A unified leak dashboard (the heating repo's leak and gas card is the start).
