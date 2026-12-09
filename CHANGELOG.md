@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.5] - 2026-12-09 (batch 32)
+- Hall dose result (didn't scale), 1.2 bar pressure basis, mains night minimum clean; roadmap line.
+
 ## [0.3.4] - 2026-12-07 (batch 30)
 - Hall on/off blocks: first Hall-on reading 0.053 bar/day; quiet-spell regression (~7× per UFH hour with the Hall calling, not yet firm); Hall dose 7 Dec; roadmap line.
 
