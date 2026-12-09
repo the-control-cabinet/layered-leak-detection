@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.6] - 2026-12-09 (batch 34, repo review)
+- Review fixes: short version (leak range and 1.2 bar basis, Hall share not heat-driven, transducer), right cylinder fault restated as an expansion relief valve lifting at ~3.6 bar, where-it-stands 9 Dec (mains night minimum clean), roadmap wording.
+
 ## [0.3.5] - 2026-12-09 (batch 32)
 - Hall dose result (didn't scale), 1.2 bar pressure basis, mains night minimum clean; roadmap line.
 
