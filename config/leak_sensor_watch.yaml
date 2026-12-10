@@ -1,0 +1,115 @@
+# /config/packages/leak_sensor_watch.yaml  (v3, 10 Dec 2026 17:15)
+# Watches the three Zigbee water leak sensors (Sonoff SNZB-05P via Zigbee2MQTT) for going silent.
+# 'Last seen' = the time of the sensor's latest Zigbee2MQTT message, taken straight from MQTT (topic
+# zigbee2mqtt/<friendly name>), so EVERY check-in counts even when nothing in it has changed.
+#   v1: stale on an unknown leak value - wrong: the SNZB-05P only sends water_leak when it changes, so after a
+#       restart the value is 'unknown' until the next wet/dry change although the sensor is alive.
+#   v2: last seen from HA entity updates - wrong: HA doesn't record an MQTT value that hasn't changed
+#       (battery stays 100), so repeat check-ins were invisible; and Z2M's own last_seen entity exists only
+#       for the utility sensor.
+#   v3: trigger-based template sensors on the MQTT topic (value restored across restarts).
+# Stale = last seen more than 25 h ago. Before a sensor's first message after installing v3, last seen is
+# unknown and stale stays off (attribute seen_since_install false) - check-ins are up to ~7 h apart.
+# Reloads needed: Template entities (Automations unchanged since v1, reload only for the message wording).
+
+template:
+  - triggers:
+      - trigger: mqtt
+        topic: "zigbee2mqtt/Water Leak Sensor - Utility"
+    sensor:
+      - name: "Leak sensor utility last seen"
+        unique_id: leak_sensor_utility_last_seen
+        device_class: timestamp
+        state: >
+          {% set ls = trigger.payload_json.last_seen if trigger.payload_json is defined and trigger.payload_json.last_seen is defined else none %}
+          {{ (as_datetime(ls) if ls else now()).isoformat() }}
+        attributes:
+          linkquality: "{{ trigger.payload_json.linkquality if trigger.payload_json is defined else none }}"
+          battery: "{{ trigger.payload_json.battery if trigger.payload_json is defined else none }}"
+  - triggers:
+      - trigger: mqtt
+        topic: "zigbee2mqtt/Water Leak Sensor - Control Room"
+    sensor:
+      - name: "Leak sensor control room last seen"
+        unique_id: leak_sensor_control_room_last_seen
+        device_class: timestamp
+        state: >
+          {% set ls = trigger.payload_json.last_seen if trigger.payload_json is defined and trigger.payload_json.last_seen is defined else none %}
+          {{ (as_datetime(ls) if ls else now()).isoformat() }}
+        attributes:
+          linkquality: "{{ trigger.payload_json.linkquality if trigger.payload_json is defined else none }}"
+          battery: "{{ trigger.payload_json.battery if trigger.payload_json is defined else none }}"
+  - triggers:
+      - trigger: mqtt
+        topic: "zigbee2mqtt/Water Leak Sensor - Fridge Freezer"
+    sensor:
+      - name: "Leak sensor fridge freezer last seen"
+        unique_id: leak_sensor_fridge_freezer_last_seen
+        device_class: timestamp
+        state: >
+          {% set ls = trigger.payload_json.last_seen if trigger.payload_json is defined and trigger.payload_json.last_seen is defined else none %}
+          {{ (as_datetime(ls) if ls else now()).isoformat() }}
+        attributes:
+          linkquality: "{{ trigger.payload_json.linkquality if trigger.payload_json is defined else none }}"
+          battery: "{{ trigger.payload_json.battery if trigger.payload_json is defined else none }}"
+
+  - binary_sensor:
+      - name: "Leak sensor utility stale"
+        unique_id: leak_sensor_utility_stale
+        device_class: problem
+        state: >
+          {% set l = states('sensor.leak_sensor_utility_last_seen') %}
+          {{ l not in ['unknown', 'unavailable', 'None', ''] and (now() - as_datetime(l)).total_seconds() > 25 * 3600 }}
+        attributes:
+          seen_since_install: "{{ states('sensor.leak_sensor_utility_last_seen') not in ['unknown', 'unavailable'] }}"
+          leak_state_known: "{{ states('binary_sensor.water_leak_sensor_utility_water_leak') not in ['unknown', 'unavailable'] }}"
+          last_seen: "{{ states('sensor.leak_sensor_utility_last_seen') }}"
+      - name: "Leak sensor control room stale"
+        unique_id: leak_sensor_control_room_stale
+        device_class: problem
+        state: >
+          {% set l = states('sensor.leak_sensor_control_room_last_seen') %}
+          {{ l not in ['unknown', 'unavailable', 'None', ''] and (now() - as_datetime(l)).total_seconds() > 25 * 3600 }}
+        attributes:
+          seen_since_install: "{{ states('sensor.leak_sensor_control_room_last_seen') not in ['unknown', 'unavailable'] }}"
+          leak_state_known: "{{ states('binary_sensor.water_leak_sensor_control_room_water_leak') not in ['unknown', 'unavailable'] }}"
+          last_seen: "{{ states('sensor.leak_sensor_control_room_last_seen') }}"
+      - name: "Leak sensor fridge freezer stale"
+        unique_id: leak_sensor_fridge_freezer_stale
+        device_class: problem
+        state: >
+          {% set l = states('sensor.leak_sensor_fridge_freezer_last_seen') %}
+          {{ l not in ['unknown', 'unavailable', 'None', ''] and (now() - as_datetime(l)).total_seconds() > 25 * 3600 }}
+        attributes:
+          seen_since_install: "{{ states('sensor.leak_sensor_fridge_freezer_last_seen') not in ['unknown', 'unavailable'] }}"
+          leak_state_known: "{{ states('binary_sensor.water_leak_sensor_fridge_freezer_water_leak') not in ['unknown', 'unavailable'] }}"
+          last_seen: "{{ states('sensor.leak_sensor_fridge_freezer_last_seen') }}"
+
+automation:
+  - id: leak_sensor_watch_stale
+    alias: "Leak sensor watch - sensor gone silent"
+    description: "Push when a water leak sensor has not been heard for 25 h (stale for 30 min), and again at 09:00 each day while it stays stale."
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.leak_sensor_utility_stale
+          - binary_sensor.leak_sensor_control_room_stale
+          - binary_sensor.leak_sensor_fridge_freezer_stale
+        to: "on"
+        for: "00:30:00"
+      - trigger: time
+        at: "09:00:00"
+    actions:
+      - variables:
+          stale: >
+            {{ ['binary_sensor.leak_sensor_utility_stale', 'binary_sensor.leak_sensor_control_room_stale', 'binary_sensor.leak_sensor_fridge_freezer_stale']
+               | select('is_state', 'on') | map('state_attr', 'friendly_name') | list }}
+      - condition: template
+        value_template: "{{ stale | count > 0 }}"
+      - action: notify.mobile_app_jamess_iphone
+        data:
+          title: "💧 Leak sensor not reporting"
+          message: >
+            {{ stale | join(', ') }}: nothing heard from it for over 25 hours. It may not alert.
+            Check Zigbee2MQTT (last seen), then the battery.

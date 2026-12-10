@@ -19,7 +19,7 @@
 > - **Layer 5 located it to one side:** shutting the underfloor manifold for two nights stopped the loss, so **the leak is on the underfloor side**. The Hall loop roughly doubles it when open, but an 8-hour heat dose showed it isn't heat-driven; a manifold transducer is commissioned for a sealed test.
 > - **Layer 4 caught two cylinder faults:** a weeping expansion relief valve from flat vessels (fixed 11 Nov, confirmed by the same sensors), then a **faulty expansion relief valve** on the right cylinder lifting at ~3.6 bar against its 6 bar rating (12 events 22 Nov-5 Dec; plumber).
 >
-> **Where it stands (9 Dec 2026):** layers 1-4 live with alerts (layer 1 only since 3 Dec: an audit found its three sensors had **no automation**, and one had been wet unnoticed for 4½ days; see [§4a](#4a-layer-1-the-gap-an-audit-found-3-dec-2026)) (P1-P4, from the [alarm register](https://github.com/the-control-cabinet/alarm-and-trend-strategy)); layer 5 in use (Hall blocks to 10 Dec, sealed transducer test next); mains night minimum 0.000 every night (no hidden mains leak); automatic mains shut-off still planned.
+> **Where it stands (10 Dec 2026):** layers 1-4 live with alerts (layer 1 since 3 Dec, see [§4a](#4a-layer-1-the-gap-an-audit-found-3-dec-2026)), plus a 10 Dec watch for silent sensors (A050, `leak_sensor_watch.yaml` v3); layer 5: the Hall blocks ended with the Hall loop not singled out, manifold gauge live for a sealed test; mains night minimum 0.000 every night (no hidden mains leak); automatic mains shut-off still planned.
 
 **Portfolio position:** Automation level · leak detection and alarm strategy. Related: [Heating plant monitoring](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome) (layers 3-5 in detail) · [Mains water metering](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu) (layer 2) · [Alarm and trend strategy](https://github.com/the-control-cabinet/alarm-and-trend-strategy) · [FDD rules](https://github.com/the-control-cabinet/fdd-rules-heating-plant)
 
@@ -110,7 +110,11 @@ While adding phone alerts, a check of every automation, script and package found
 
 **Layer 2 gets a new input:** the cold mains probe on the incoming main ([mains-water-metering-modbus-rtu doc 08 §9](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu/blob/main/docs/08-cold-water-temperature-and-cross-check.md)). At rest the pipe should warm towards the room; if it stays cold for hours, water is moving below the flow meter's cut-off (cistern fill valve, a weeping relief valve, a filling-loop top-up). Learning the at-rest curve first.
 
+**Watch for silent sensors (10 Dec): `config/leak_sensor_watch.yaml` v3.** After a restart two sensors showed `unknown` for two days. Zigbee2MQTT proved them alive (check-ins every few hours, battery 100 %): the Sonoff SNZB-05P only sends `water_leak` when it changes, so the unknown was a gap in Home Assistant's state, not a dead sensor, and they would still alert. Two attempts failed before the right signal was found: an unknown leak value isn't "silent" (v1), and Home Assistant doesn't record an MQTT value that hasn't changed, so repeat check-ins were invisible (v2). **v3** takes last seen straight from the MQTT topic with trigger-based template sensors (every check-in counts, value restored across restarts) and pushes when a sensor hasn't been heard for 25 h (alarm A050). Layer 5: the Hall blocks ended 10 Dec with the Hall loop **not singled out**; the manifold gauge is live for a sealed test.
+
 ## 5. Lessons
+
+- **Know what "unknown" means before alarming on it.** A sensor that reports only on change looks unknown after every restart while alive; alarm on silence (last seen), not on the value.
 
 - **Test the exception paths too.** The fix for false alerts after a restart ("ignore changes from unknown") silently disabled sensors that stay unknown for days. Bound every exception in time.
 - **An alarm is only live if something listens to it.** Audit sensors against automations, not just the register: a sensor nobody subscribes to is decoration.
@@ -129,8 +133,8 @@ While adding phone alerts, a check of every automation, script and package found
 - [x] Layer 3: calibrated transducer, nightly temperature-corrected tracker, backfill.
 - [x] Layer 4: tundish sensors and inlet pressures with alerts.
 - [x] Layer 5: first isolation (underfloor vs radiators).
-- [x] Layer 5: Hall loop test (3-6 Dec): part (Hall share; later shown not heat-driven).
-- [ ] Layer 5: Hall on/off blocks (6-10 Dec; dose didn't scale, ~2× open vs shut on the 1.2 bar basis); sealed manifold test (transducer); plumber loop pressure tests hot and cold, and repairs.
+- [x] Layer 5: Hall loop test (3-6 Dec): part, then the on/off blocks (6-10 Dec): Hall **not singled out** (a Hall-shut night lost as much as a Hall-on one; the early "share" rested on too few nights).
+- [ ] Layer 5: sealed manifold test (gauge live 10 Dec); tissue checks; plumber loop pressure tests hot and cold, and repairs.
 - [ ] Critical routing for the P1 alarms (alarm register).
 - [ ] **Automatic mains shut-off valve** (motorised), triggered by P1 burst/flood conditions, with a manual override.
 - [ ] A unified leak dashboard (the heating repo's leak and gas card is the start).

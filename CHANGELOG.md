@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.7] - 2026-12-10 (batch 35)
+- New `config/leak_sensor_watch.yaml` v3 (last seen from MQTT, 25 h silence alarm A050); README §4a addendum and a lesson on alarming on "unknown"; layer 5 Hall verdict.
+
 ## [0.3.6] - 2026-12-09 (batch 34, repo review)
 - Review fixes: short version (leak range and 1.2 bar basis, Hall share not heat-driven, transducer), right cylinder fault restated as an expansion relief valve lifting at ~3.6 bar, where-it-stands 9 Dec (mains night minimum clean), roadmap wording.
 
