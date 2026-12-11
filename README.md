@@ -112,6 +112,9 @@ While adding phone alerts, a check of every automation, script and package found
 
 **Watch for silent sensors (10 Dec): `config/leak_sensor_watch.yaml` v3.** After a restart two sensors showed `unknown` for two days. Zigbee2MQTT proved them alive (check-ins every few hours, battery 100 %): the Sonoff SNZB-05P only sends `water_leak` when it changes, so the unknown was a gap in Home Assistant's state, not a dead sensor, and they would still alert. Two attempts failed before the right signal was found: an unknown leak value isn't "silent" (v1), and Home Assistant doesn't record an MQTT value that hasn't changed, so repeat check-ins were invisible (v2). **v3** takes last seen straight from the MQTT topic with trigger-based template sensors (every check-in counts, value restored across restarts) and pushes when a sensor hasn't been heard for 25 h (alarm A050). Layer 5: the Hall blocks ended 10 Dec with the Hall loop **not singled out**; the manifold gauge is live for a sealed test.
 
+![Zigbee2MQTT devices page: the three leak sensors last seen 7 h, 1 h and 2 min ago](docs/images/z2m-leak-sensors-last-seen-2026-12-10.png)
+*10 Dec: Zigbee2MQTT showed all three sensors alive while Home Assistant showed two as `unknown`.*
+
 ## 5. Lessons
 
 - **Know what "unknown" means before alarming on it.** A sensor that reports only on change looks unknown after every restart while alive; alarm on silence (last seen), not on the value.

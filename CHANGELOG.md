@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.8] - 2026-12-10 (batch 36, photos)
+- Screenshot: Zigbee2MQTT last seen for the three leak sensors (README §4a).
+
 ## [0.3.7] - 2026-12-10 (batch 35)
 - New `config/leak_sensor_watch.yaml` v3 (last seen from MQTT, 25 h silence alarm A050); README §4a addendum and a lesson on alarming on "unknown"; layer 5 Hall verdict.
 
