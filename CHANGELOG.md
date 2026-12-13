@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13 (batch 38)
+- §3: two sealed-manifold runs (isolating valve passes, method retired); cold-day test with the valves open (leak needs the underfloor running, suspects re-ranked); leak vs heating hours; vent-cap test running.
+- Status line (13 Dec); About text updated.
+
 ## [0.3.8] - 2026-12-10 (batch 36, photos)
 - Screenshot: Zigbee2MQTT last seen for the three leak sensors (README §4a).
 
