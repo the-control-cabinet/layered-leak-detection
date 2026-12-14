@@ -19,7 +19,7 @@
 > - **Layer 5 located it to one side:** shutting the underfloor manifold for two nights stopped the loss, so **the leak is on the underfloor side**. The Hall loop roughly doubles it when open, but an 8-hour heat dose showed it isn't heat-driven; a manifold transducer is commissioned for a sealed test.
 > - **Layer 4 caught two cylinder faults:** a weeping expansion relief valve from flat vessels (fixed 11 Nov, confirmed by the same sensors), then a **faulty expansion relief valve** on the right cylinder lifting at ~3.6 bar against its 6 bar rating (12 events 22 Nov-5 Dec; plumber).
 >
-> **Where it stands (13 Dec 2026):** layers 1-4 live with alerts plus the silent-sensor watch (A050); layer 5: the leak is on the underfloor side **and only when it runs** (cold-day test 12-13 Dec), a main manifold isolating valve proven to pass (sealed method retired), vent-cap test running to 16 Dec; every nightly figure judged against heating hours and weather; a top-up detector marks top-ups automatically; mains night minimum 0.000 every night; automatic mains shut-off still planned.
+> **Where it stands (14 Dec 2026):** layers 1-4 live with alerts plus the silent-sensor watch (A050); layer 5: the leak is on the underfloor side, only when it runs, and follows underfloor **hot-flow hours** (r +0.81, 7 nights) with no single zone standing out; vent-cap test to 16 Dec, then loops in halves; the morning report and leak card now give weather and heating hours first and the expected loss from pump hours.
 
 **Portfolio position:** Automation level · leak detection and alarm strategy. Related: [Heating plant monitoring](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome) (layers 3-5 in detail) · [Mains water metering](https://github.com/the-control-cabinet/mains-water-metering-modbus-rtu) (layer 2) · [Alarm and trend strategy](https://github.com/the-control-cabinet/alarm-and-trend-strategy) · [FDD rules](https://github.com/the-control-cabinet/fdd-rules-heating-plant)
 
@@ -85,7 +85,11 @@ A radiator-side leak would have shown ~0.025-0.035 that day. **The loss stopped,
 
 **Every nightly figure now comes with its heating hours and weather.** Loss ≈ 0.006 + 0.0048 bar per burner hour (4 clean nights, weak); the 0.081 night after 10.3 burner hours on the coldest day sat inside the scatter.
 
-**Running: air vent caps shut 13 Dec** for three nights (Mon-Wed readings against the heating-hours fit); then an overnight tissue round on the moving/heated parts; then loops isolated in halves.
+**What the loss follows (7 nights, 14 Dec).** Underfloor valve open *and* pump running (hot flow) r **+0.81**, pump hours +0.76, burner hours +0.34, radiators −0.15; the cold-day night lost 0.001. The expected loss is now **0.003 + 0.0072 bar per underfloor pump hour**, live as a residual on the leak card. No single zone stands out (demand-weighted, Hall weakest at +0.47), and kitchen roll under the pump unions, mixing spindle, actuator pins and zone valve spindle stayed dry overnight: the common path (pump group, manifold body, zone valve, primary run) leads over any one loop.
+
+**A method error caught (14 Dec).** One script scaled each absolute pressure to the 1.2 bar basis instead of the difference, flattening every night to ~0; corrected, every night matches the live sensor within 0.006, and the cold-day verdict stands. Lesson: test a transform on a known non-zero case ([plant doc 04](https://github.com/the-control-cabinet/heating-plant-monitoring-esphome/blob/main/docs/04-pressure-and-leak-diagnosis.md)).
+
+**Running:** vent caps shut 13-16 Dec (night 1: 0.113 against 0.075 expected from pump hours, caps open for part of the window); then **loops in halves** by weighted share (Dining + Family / Kitchen + Lounge + Hall), the one step that separates the loops from the parts upstream; the loft run only if the halves say "upstream".
 
 ## 4. Layer 4 in service
 
