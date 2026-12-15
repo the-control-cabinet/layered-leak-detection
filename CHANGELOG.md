@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.6.0] - 2026-12-15 (batch 40)
+- §3: vent-cap night 2 and the decision rule (a mild night expects about the scatter); status line.
+
 ## [0.5.0] - 2026-12-14 (batch 39)
 - §3: loss vs underfloor hot-flow hours (7 nights), expected loss from pump hours, zone fingerprint (no single loop), dry exposed parts, a method error caught and corrected, vent-cap night 1, elimination order. Status line.
 
