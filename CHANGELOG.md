@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.7.0] - 2026-12-18 (batch 41)
+- §3: vent caps ruled out (numbers and direct checks), two void nights (service drain, radiator bleed), a validated stand-in for pump hours, the halves test set up A-B-B-A. §4: the right relief valve to 16 Dec (13 events, easing, replacement booked); corrected: the 11 Nov visit replaced the vessels, not the relief valves. Status line.
+
 ## [0.6.0] - 2026-12-15 (batch 40)
 - §3: vent-cap night 2 and the decision rule (a mild night expects about the scatter); status line.
 
